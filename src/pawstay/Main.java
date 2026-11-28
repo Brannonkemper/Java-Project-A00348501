@@ -1,5 +1,6 @@
 package pawstay;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -11,6 +12,8 @@ public class Main {
         us2RegisterPets(owner);
         us3PetTypes(owner);
         us4Vaccinations(owner);
+        us8RoomTypes();
+        us5to7Bookings(owner);
     }
 
     
@@ -130,6 +133,80 @@ public class Main {
             rex.addVaccinations("Leptospirosis", " ");
         } catch (IllegalArgumentException e) {
             System.out.println("Rejected vaccine: " + e.getMessage());
+        }
+        System.out.println("Rex's vaccinations after the rejected call: " + rex.getVaccinations());
+
+        System.out.println();
+    }
+
+    private static void us8RoomTypes() {
+        System.out.println("--- US8: Room types ---");
+
+        for (RoomType type : RoomType.values()) {
+            System.out.printf("%-9s %-22s EUR %.2f per night, 7 nights = EUR %.2f%n",
+                    type, type.getLabel(), type.getNightlyRate(), type.costFor(7));
+        }
+
+        RoomType chosen = RoomType.valueOf("DELUXE");
+        System.out.println("Chosen: " + chosen.getLabel() + " (position " + chosen.ordinal() + ")");
+        System.out.println("Does a LARGE dog fit a STANDARD kennel? " + RoomType.STANDARD.fits(Size.LARGE));
+        System.out.println("Does a LARGE dog fit a SUITE? " + RoomType.SUITE.fits(Size.LARGE));
+
+        System.out.println();
+    }
+
+    private static void us5to7Bookings(Owner owner) {
+        System.out.println("--- US5, US6, US7: Book a stay ---");
+
+        PawStay pawStay = new PawStay();
+        LocalDate today = LocalDate.now();
+
+        Dog rex = new Dog("Rex", "German Shepherd", 34.5, owner, 3);
+        Cat misty = new Cat("Misty", "Persian", 4.2, owner, true);
+        Bird kiwi = new Bird("Kiwi", "African Grey", 0.4, owner, true);
+
+        try {
+            Booking b1 = pawStay.book(rex, RoomType.SUITE, today.plusDays(2), 5);
+            System.out.println("Booked by nights:  " + b1);
+
+            Booking b2 = pawStay.book(misty, RoomType.STANDARD, today.plusDays(1), today.plusWeeks(2));
+            System.out.println("Booked by dates:   " + b2);
+
+            Booking b3 = pawStay.book(kiwi, RoomType.STANDARD, today, 3);
+            System.out.println("Booked today:      " + b3);
+        } catch (KennelFullException e) {
+            System.out.println("Kennel full: " + e.getMessage());
+        }
+
+        try {
+            pawStay.book(new Dog("Bruno", "Rottweiler", 45.0, owner, 2), RoomType.SUITE, today, 2);
+        } catch (KennelFullException e) {
+            System.out.println("Kennel full: " + e.getMessage());
+        }
+
+        try {
+            pawStay.book(new Dog("Max", "Labrador", 30.0, owner, 2), RoomType.STANDARD, today, 2);
+        } catch (InvalidBookingException e) {
+            System.out.println("Invalid booking: " + e.getMessage());
+        } catch (KennelFullException e) {
+            System.out.println("Kennel full: " + e.getMessage());
+        }
+
+        try {
+            pawStay.book(new Cat("Tom"), RoomType.STANDARD, today.plusDays(5), today.plusDays(3));
+        } catch (InvalidBookingException | KennelFullException e) {
+            System.out.println("Invalid booking: " + e.getMessage());
+        }
+
+        try {
+            pawStay.book(new Cat("Tom"), RoomType.STANDARD, today, 0);
+        } catch (InvalidBookingException | KennelFullException e) {
+            System.out.println("Invalid booking: " + e.getMessage());
+        }
+
+        System.out.println("Kennels:");
+        for (Kennel kennel : pawStay.getKennels()) {
+            System.out.println("   " + kennel);
         }
 
         System.out.println();

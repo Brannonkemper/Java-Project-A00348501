@@ -70,6 +70,8 @@ public sealed abstract class Pet permits Dog, Cat, Bird {
             if (vaccine == null || vaccine.isBlank()) {
                 throw new IllegalArgumentException("Vaccine name cannot be blank");
             }
+        }
+        for (String vaccine : vaccines) {
             vaccinations.add(vaccine.strip());
         }
     }
