@@ -3,6 +3,7 @@ package pawstay;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 public class PawStay {
 
@@ -45,6 +46,23 @@ public class PawStay {
             }
         }
         throw new KennelFullException("No free " + roomType.getLabel() + " available");
+    }
+
+    public List<Booking> findBookings(Predicate<Booking> condition) {
+        List<Booking> matches = new ArrayList<>();
+        for (Booking booking : bookings) {
+            if (condition.test(booking)) {
+                matches.add(booking);
+            }
+        }
+        return matches;
+    }
+
+    public List<Pet> findGuests(Predicate<Pet> condition) {
+        return bookings.stream()
+                .map(Booking::getPet)
+                .filter(condition)
+                .toList();
     }
 
     public Kennel[] getKennels() {

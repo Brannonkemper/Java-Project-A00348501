@@ -3,6 +3,7 @@ package pawstay;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 public class Main {
 
@@ -13,7 +14,11 @@ public class Main {
         us3PetTypes(owner);
         us4Vaccinations(owner);
         us8RoomTypes();
-        us5to7Bookings(owner);
+        PawStay pawStay = us5to7Bookings(owner);
+        us9CarePlans(pawStay);
+        us10and11Billing(pawStay);
+        us12Search(pawStay);
+        us13Invoice(owner, pawStay);
     }
 
     
@@ -155,7 +160,7 @@ public class Main {
         System.out.println();
     }
 
-    private static void us5to7Bookings(Owner owner) {
+    private static PawStay us5to7Bookings(Owner owner) {
         System.out.println("--- US5, US6, US7: Book a stay ---");
 
         PawStay pawStay = new PawStay();
@@ -208,6 +213,94 @@ public class Main {
         for (Kennel kennel : pawStay.getKennels()) {
             System.out.println("   " + kennel);
         }
+
+        System.out.println();
+        return pawStay;
+    }
+
+    private static void us9CarePlans(PawStay pawStay) {
+        System.out.println("--- US9: Daily care plans ---");
+
+        for (Booking booking : pawStay.getBookings()) {
+            Pet pet = booking.getPet();
+            System.out.println(pet.getName() + " -> " + CarePlanner.dailyPlan(pet));
+            System.out.println("   Room extras: " + CarePlanner.roomExtras(booking.getKennel().getRoomType()));
+        }
+        System.out.println("Small dog -> " + CarePlanner.dailyPlan(new Dog("Pip", "Jack Russell", 6.5, null, 2)));
+        System.out.println("Garden cat -> " + CarePlanner.dailyPlan(new Cat("Ginger", "Tabby", 5.0, null, false)));
+
+        System.out.println();
+    }
+
+    private static void us10and11Billing(PawStay pawStay) {
+        System.out.println("--- US10 + US11: Billing and booking summaries ---");
+
+        List<Billable> items = new ArrayList<>(pawStay.getBookings());
+        items.add(ExtraService.grooming());
+        items.add(ExtraService.vetCheck());
+
+        for (Billable item : items) {
+            System.out.printf("%-45s base EUR %7.2f  with VAT EUR %7.2f%n",
+                    item.billingDescription(), item.basePrice(), item.priceWithVat());
+        }
+        System.out.printf("Total with VAT: EUR %.2f%n", Billable.total(items));
+
+        Booking first = pawStay.getBookings().get(0);
+        BookingSummary summary = first.summary();
+        System.out.println("Record toString(): " + summary);
+        System.out.println("Accessors: " + summary.petName() + ", " + summary.roomType() + ", long stay? " + summary.isLongStay());
+        System.out.println("Equal records? " + summary.equals(first.summary()));
+
+        Object obj = summary;
+        if (obj instanceof BookingSummary(String name, var in, var out, RoomType room, double cost)) {
+            System.out.println("Record pattern: " + name + " stays " + in + " to " + out + " in " + room + " for EUR " + cost);
+        }
+
+        try {
+            new ExtraService("Nail clipping", -5);
+        } catch (IllegalArgumentException e) {
+            System.out.println("Rejected service: " + e.getMessage());
+        }
+
+        System.out.println();
+    }
+
+    private static void us12Search(PawStay pawStay) {
+        System.out.println("--- US12: Search guests ---");
+
+        Predicate<Pet> isDog = pet -> pet instanceof Dog;
+        Predicate<Pet> isHeavy = pet -> pet.getWeightKg() > 4;
+
+        // minNights is effectively final, so the lambda can use it. Changing it later would not compile.
+        int minNights = 4;
+        Predicate<Booking> longStay = booking -> booking.nights() >= minNights;
+
+        System.out.print("Dogs: ");
+        pawStay.findGuests(isDog).stream().map(Pet::getName).forEach(System.out::print);
+        System.out.println();
+
+        System.out.println("Not dogs: " + pawStay.findGuests(isDog.negate()).stream().map(Pet::getName).toList());
+        System.out.println("Not dogs AND over 4 kg: " + pawStay.findGuests(isDog.negate().and(isHeavy)).stream().map(Pet::getName).toList());
+        System.out.println("Dogs OR under 4 kg: " + pawStay.findGuests(isDog.or(isHeavy.negate())).stream().map(Pet::getName).toList());
+
+        System.out.println("Stays of " + minNights + "+ nights:");
+        pawStay.findBookings(longStay).forEach(System.out::println);
+
+        List<String> upperNames = pawStay.findGuests(pet -> true).stream()
+                .map(Pet::getName)
+                .map(String::toUpperCase)
+                .toList();
+        System.out.println("All guests (method refs): " + upperNames);
+
+        System.out.println();
+    }
+
+    private static void us13Invoice(Owner owner, PawStay pawStay) {
+        System.out.println("--- US13: Invoice ---");
+
+        var items = new ArrayList<Billable>(pawStay.getBookings());
+        items.add(ExtraService.grooming());
+        System.out.println(Invoice.build(owner, items));
 
         System.out.println();
     }

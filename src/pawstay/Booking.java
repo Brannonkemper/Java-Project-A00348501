@@ -4,7 +4,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 
-public class Booking {
+public class Booking implements Billable {
 
     private static final DateTimeFormatter FORMAT = DateTimeFormatter.ofPattern("EEE dd MMM yyyy");
 
@@ -51,6 +51,20 @@ public class Booking {
 
     public double cost() {
         return kennel.getRoomType().costFor((int) nights());
+    }
+
+    @Override
+    public double basePrice() {
+        return cost();
+    }
+
+    @Override
+    public String billingDescription() {
+        return pet.getName() + ": " + nights() + " nights, " + kennel.getRoomType().getLabel();
+    }
+
+    public BookingSummary summary() {
+        return BookingSummary.from(this);
     }
 
     @Override
