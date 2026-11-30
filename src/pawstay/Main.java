@@ -3,25 +3,96 @@ package pawstay;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Scanner;
 import java.util.function.Predicate;
 
 public class Main {
 
+    private static Owner owner;
+    private static PawStay pawStay;
+
     public static void main(String[] args) {
         System.out.println("=== PawStay Kennel Management ===\n");
-        Owner owner = us1RegisterOwner();
+
+        if (args.length > 0 && args[0].equals("--all")) {
+            runAll();
+            return;
+        }
+
+        Scanner in = new Scanner(System.in);
+        boolean running = true;
+        while (running) {
+            printMenu();
+            String choice = in.nextLine().strip();
+            System.out.println();
+            switch (choice) {
+                case "1" -> owner = us1RegisterOwner();
+                case "2" -> us2RegisterPets(owner());
+                case "3" -> us3PetTypes(owner());
+                case "4" -> us4Vaccinations(owner());
+                case "5" -> us8RoomTypes();
+                case "6" -> pawStay = us5to7Bookings(owner());
+                case "7" -> us9CarePlans(pawStay());
+                case "8" -> us10and11Billing(pawStay());
+                case "9" -> us12Search(pawStay());
+                case "10" -> us13Invoice(owner(), pawStay());
+                case "11" -> us14CallByValue(owner(), pawStay());
+                case "12" -> runAll();
+                case "0" -> running = false;
+                default -> System.out.println("Please choose a number from the menu\n");
+            }
+        }
+        System.out.println("Goodbye from PawStay!");
+    }
+
+    private static void printMenu() {
+        System.out.println("""
+                ----------- MENU -----------
+                 1  US1   Register an owner
+                 2  US2   Register pets
+                 3  US3   Dogs, cats and birds
+                 4  US4   Vaccinations
+                 5  US8   Room types
+                 6  US5-7 Book a stay
+                 7  US9   Daily care plans
+                 8  US10-11 Billing and summaries
+                 9  US12  Search guests
+                10  US13  Invoice
+                11  US14  Call-by-value
+                12  Run everything
+                 0  Exit
+                ----------------------------""");
+        System.out.print("Choose: ");
+    }
+
+    private static void runAll() {
+        owner = us1RegisterOwner();
         us2RegisterPets(owner);
         us3PetTypes(owner);
         us4Vaccinations(owner);
         us8RoomTypes();
-        PawStay pawStay = us5to7Bookings(owner);
+        pawStay = us5to7Bookings(owner);
         us9CarePlans(pawStay);
         us10and11Billing(pawStay);
         us12Search(pawStay);
         us13Invoice(owner, pawStay);
+        us14CallByValue(owner, pawStay);
     }
 
-    
+    private static Owner owner() {
+        if (owner == null) {
+            owner = us1RegisterOwner();
+        }
+        return owner;
+    }
+
+    private static PawStay pawStay() {
+        if (pawStay == null) {
+            pawStay = us5to7Bookings(owner());
+        }
+        return pawStay;
+    }
+
     // US1: Register an owner (immutable type + defensive copying)
    
     private static Owner us1RegisterOwner() {
@@ -275,9 +346,7 @@ public class Main {
         int minNights = 4;
         Predicate<Booking> longStay = booking -> booking.nights() >= minNights;
 
-        System.out.print("Dogs: ");
-        pawStay.findGuests(isDog).stream().map(Pet::getName).forEach(System.out::print);
-        System.out.println();
+        System.out.println("Dogs: " + pawStay.findGuests(isDog).stream().map(Pet::getName).toList());
 
         System.out.println("Not dogs: " + pawStay.findGuests(isDog.negate()).stream().map(Pet::getName).toList());
         System.out.println("Not dogs AND over 4 kg: " + pawStay.findGuests(isDog.negate().and(isHeavy)).stream().map(Pet::getName).toList());
@@ -303,5 +372,38 @@ public class Main {
         System.out.println(Invoice.build(owner, items));
 
         System.out.println();
+    }
+
+    private static void us14CallByValue(Owner owner, PawStay pawStay) {
+        System.out.println("--- US14: Call-by-value and defensive copying ---");
+
+        int nights = 3;
+        addANight(nights);
+        System.out.println("Primitive after addANight(): " + nights);
+
+        Dog rex = new Dog("Rex", "German Shepherd", 34.5, owner, 3);
+        swapForAnotherDog(rex);
+        System.out.println("Reference after swapForAnotherDog(): " + rex.getName());
+
+        changeWeight(rex);
+        System.out.println("Object after changeWeight(): " + rex.getName() + " now weighs " + rex.getWeightKg() + " kg");
+
+        Kennel[] copy = pawStay.getKennels();
+        copy[0] = null;
+        System.out.println("Changed our copy of the kennel array. PawStay's kennel 1 is still: " + pawStay.getKennels()[0]);
+
+        System.out.println();
+    }
+
+    private static void addANight(int nights) {
+        nights++;
+    }
+
+    private static void swapForAnotherDog(Pet pet) {
+        pet = new Dog("Imposter");
+    }
+
+    private static void changeWeight(Pet pet) {
+        pet.setWeightKg(40.0);
     }
 }
