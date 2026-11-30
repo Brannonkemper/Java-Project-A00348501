@@ -2,7 +2,7 @@ package pawstay;
 
 import java.util.List;
 
-public interface Billable {
+public sealed interface Billable permits Booking, ExtraService {
 
     double VAT_RATE = 0.23;
 
